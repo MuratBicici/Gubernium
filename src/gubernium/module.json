@@ -1,0 +1,14 @@
+{
+  "id": "gubernium",
+  "name": "Gubernium",
+  "version": "0.1.0",
+  "engine": "0.2.2",
+  "icon": "icon.png",
+  "summary": {
+    "en": "Quick settings: Wi-Fi, Bluetooth, sound, brightness, the theme, what plays and the power buttons",
+    "tr": "Hızlı ayarlar: Wi-Fi, Bluetooth, ses, parlaklık, tema, çalan şarkı ve güç düğmeleri"
+  },
+  "commands": ["show", "settings"],
+  "entry": "gubernium.main:Gubernium",
+  "bar": [{ "id": "links", "qml": "qml/BarButton.qml", "capsule": "right", "order": 22 }]
+}

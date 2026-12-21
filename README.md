@@ -1,0 +1,39 @@
+# Gubernium
+
+Quick settings for Windows: a panel at the right edge of the screen. Part of the ium family; runs on its own or inside
+Corium, where its network sign sits on the bar.
+
+- **The clock**, the date, and the day's sign.
+- **Six tiles**: do not disturb, the dark theme, Wi-Fi, Bluetooth, Windows' taskbar (on, or closed) and the touch keyboard.
+  A right click on Wi-Fi or Bluetooth, or holding it, opens its page.
+- **Wi-Fi**: the networks around, connect (with a password box when it needs one), disconnect, forget a saved network.
+- **Bluetooth**: the paired devices with their batteries; a click connects or separates a headset or a speaker, and shows
+  whether its sound and microphone are in use.
+- **Sliders** for the sound, the microphone and the brightness. A click on the icon mutes.
+- **The processor and the memory**. With Vitalium in the same Corium, a click opens it.
+- **What plays**: the cover, the song, a timeline to seek, and the buttons. Space plays and pauses.
+- **The power buttons**: Windows' settings, lock, sleep, restart and shut down. The last three are held to confirm.
+- **On the bar** (inside Corium): the Wi-Fi signal (a cable when the internet comes through one), and a small Bluetooth sign
+  while a device is connected. A click opens the panel.
+
+While the panel is closed only the radios and the connection are read, every five seconds, for the bar (the paired devices every twenty). A Wi-Fi
+password goes only to Windows; Gubernium does not keep or write it.
+
+The taskbar tile is a mode, not whether the taskbar shows at the moment. Closed, Gubernium closes Windows' taskbar as soon
+as it starts and closes it again whenever Explorer brings it back (every 750 ms); when Gubernium itself closes it gives the
+taskbar back, and the mode stays for the next start.
+
+Open it with Ctrl+Alt+C, from its tray icon, or with `gubernium --show`. With Questium in the same Corium, "wifi",
+"bluetooth", "koyu mod" and "parlaklık 50" work from the search.
+
+## Development
+
+    py -3.12 -m venv .venv
+    .venv\Scripts\pip install -e ..\iumkit -e .[dev]
+    .venv\Scripts\python -m gubernium --show
+    .venv\Scripts\python -m pytest -q
+    .venv\Scripts\pyinstaller --noconfirm packaging\gubernium.spec
+
+The tests use a made-up Windows: they read nothing and change nothing. `tools/make_icon.py` draws the icon.
+
+MIT licence. See THIRD_PARTY.md for the software in the released files and the methods adapted from YASB.

@@ -1,0 +1,67 @@
+; iscc /DVersion=0.1.0 packaging\gubernium.iss   (after PyInstaller)
+#ifndef Version
+  #define Version "0.1.0"
+#endif
+
+[Setup]
+AppId={{953C21F4-3423-48E4-896E-79A0BFEC6E2A}
+AppName=Gubernium
+AppVersion={#Version}
+AppPublisher=Murat Emre Biçici
+DefaultDirName={autopf}\Gubernium
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+LicenseFile=..\LICENSE
+OutputDir=..\dist
+OutputBaseFilename=Gubernium-{#Version}-setup
+SetupIconFile=gubernium.ico
+UninstallDisplayIcon={app}\Gubernium.exe
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
+
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
+
+[Files]
+Source: "..\dist\Gubernium\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+
+[Icons]
+Name: "{autoprograms}\Gubernium"; Filename: "{app}\Gubernium.exe"
+
+[Run]
+Filename: "{app}\Gubernium.exe"; Description: "{cm:LaunchProgram,Gubernium}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{app}\Gubernium.exe"; Parameters: "--quit"; RunOnceId: "Quit"; Flags: skipifdoesntexist
+
+[UninstallDelete]
+; The settings stay, the copies of the program icons go
+Type: filesandordirs; Name: "{localappdata}\ium\gubernium\icons"
+Type: files; Name: "{localappdata}\ium\modules\gubernium.json"
+
+[Code]
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+begin
+  if Step = usPostUninstall then
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Gubernium');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  if FileExists(ExpandConstant('{app}\Gubernium.exe')) then
+  begin
+    Exec(ExpandConstant('{app}\Gubernium.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Sleep(1500);
+  end;
+  Result := '';
+end;
