@@ -6,6 +6,7 @@ from fake import Bars, FakeMachine, FakeMedia, FakeRadios, Words
 
 from gubernium.links import HEADPHONES, KEYBOARD, MOUSE, PHONE, SPEAKER, Links, device_glyph, strength
 from gubernium.main import place
+from gubernium.media import Media
 from gubernium.music import Level, Music
 from gubernium.panel import Panel
 
@@ -130,3 +131,18 @@ def test_music_keeps_the_cover_and_steers(qt, tmp_path):
         assert not levels
     finally:
         music.stop()
+
+
+def test_stopping_the_media_thread_is_not_an_error(monkeypatch, caplog):
+    async def forever(self):
+        await self._wake.wait()
+
+    monkeypatch.setattr(Media, "_run", forever)
+    media = Media(lambda state: None)
+    media.start()
+    deadline = time.monotonic() + 5
+    while not (media.loop and media.loop.is_running()) and time.monotonic() < deadline:
+        time.sleep(0.01)
+    media.stop()
+    media.join(5)
+    assert not media.is_alive() and not caplog.records

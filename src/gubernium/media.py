@@ -44,13 +44,17 @@ class Media(threading.Thread):
         self.chosen = ""        # the app the user picked; empty: the one Windows puts first
         self._cover_key = None
         self._wake: asyncio.Event | None = None
+        self._task: asyncio.Task | None = None
 
     def run(self) -> None:
         self.loop = asyncio.new_event_loop()
         asyncio.set_event_loop(self.loop)
         self._wake = asyncio.Event()
+        self._task = self.loop.create_task(self._run())
         try:
-            self.loop.run_until_complete(self._run())
+            self.loop.run_until_complete(self._task)
+        except asyncio.CancelledError:
+            pass  # stop()
         except ImportError as error:
             log.error("A media package is missing: %s", error)
         except Exception:
@@ -67,7 +71,7 @@ class Media(threading.Thread):
 
     def stop(self) -> None:
         if self.loop and self.loop.is_running():
-            self.loop.call_soon_threadsafe(self.loop.stop)
+            self.loop.call_soon_threadsafe(self._task.cancel)
 
     async def _run(self) -> None:
         import winrt.windows.foundation
