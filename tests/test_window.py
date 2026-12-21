@@ -74,8 +74,10 @@ SCRIPT = """
 def run(tmp_path, body: str) -> dict:
     script = tmp_path / "offscreen.py"
     script.write_text(textwrap.dedent(SCRIPT) + textwrap.dedent(body), encoding="utf-8")
-    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QPA_FONTDIR": "C:/Windows/Fonts", "IUM_HOME": str(tmp_path / "ium"), "PYTHONIOENCODING": "utf-8"}
-    done = subprocess.run([sys.executable, str(script), str(Path(__file__).parent), *sys.argv[1:2] * 0], env=env, capture_output=True, text=True, encoding="utf-8", timeout=120, check=False)
+    # as tall as a usual screen: on a shorter one the player has no room and hides
+    (tmp_path / "screen.json").write_text('{"screens": [{"name": "one", "x": 0, "y": 0, "width": 1700, "height": 1060, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}')
+    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen:configfile=screen.json", "QT_QPA_FONTDIR": "C:/Windows/Fonts", "IUM_HOME": str(tmp_path / "ium"), "PYTHONIOENCODING": "utf-8"}
+    done = subprocess.run([sys.executable, str(script), str(Path(__file__).parent), *sys.argv[1:2] * 0], cwd=tmp_path, env=env, capture_output=True, text=True, encoding="utf-8", timeout=120, check=False)
     assert done.returncode == 0, done.stderr
     result = json.loads(done.stdout.strip().splitlines()[-1])
     assert result.pop("warnings") == [], done.stdout

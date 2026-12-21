@@ -77,5 +77,9 @@
   "could_not_turn_off": "Kapatılamadı",
   "devices_connected": "{n} cihaz bağlı",
   "unnamed": "Adsız cihaz",
-  "missing_package": "Bir paket eksik: Gubernium'u yeniden kur."
+  "missing_package": "Bir paket eksik: Gubernium'u yeniden kur.",
+  "panel_settings": "Panel",
+  "show_graphs": "İşlemci ve bellek",
+  "show_player": "Çalan şarkı",
+  "wheel": "Kaydırıcılarda tekerlek adımı"
 }

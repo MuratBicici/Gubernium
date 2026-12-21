@@ -25,7 +25,7 @@ def place(screen: QRect) -> tuple[QRect, dict]:
 
 
 class Gubernium(Module):
-    defaults: ClassVar[dict] = {"shortcut": "ctrl+alt+c", "taskbar": "open"}  # taskbar: "open" (left to Windows) or "closed" (kept closed)
+    defaults: ClassVar[dict] = {"shortcut": "ctrl+alt+c", "taskbar": "open", "graphs": True, "player": True, "wheel": 2}  # taskbar: "open" (left to Windows) or "closed" (kept closed)
     vitaliumChanged = Signal()
 
     def __init__(self, qt, manifest=None, folder=HERE, host=None, machine=None, radios=None, media=None, meter=None, taskbar=None, power=None, dark=None) -> None:

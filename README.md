@@ -26,6 +26,14 @@ taskbar back, and the mode stays for the next start.
 Open it with Ctrl+Alt+C, from its tray icon, or with `gubernium --show`. With Questium in the same Corium, "wifi",
 "bluetooth", "koyu mod" and "parlaklık 50" work from the search.
 
+## Settings and updates
+
+Which parts the panel has, and how far one turn of the wheel goes. Alone, the settings also hold the shortcut, the language, the look of the ium family (dark or light, the wallpaper's colours or your
+own) and the updates; inside Corium those last two are in Corium's settings.
+
+An installed Gubernium looks once a day on GitHub for a new version and changes over while its window is closed. The settings can turn that into a question, or off.
+It is a plain download: nothing about you or your computer is sent. Run from source, it looks for nothing.
+
 ## Development
 
     py -3.12 -m venv .venv

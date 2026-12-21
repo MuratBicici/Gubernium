@@ -1,5 +1,3 @@
-import sys
+from iumkit.launch import main
 
-from gubernium.main import main
-
-sys.exit(main())
+main("gubernium")

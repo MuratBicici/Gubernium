@@ -1,8 +1,10 @@
 {
   "id": "gubernium",
   "name": "Gubernium",
-  "version": "0.1.0",
-  "engine": "0.2.2",
+  "version": "0.2.0",
+  "engine": "0.3.0",
+  "update": "MuratBicici/Gubernium",
+  "needs": ["comtypes", "winrt.system", "winrt.windows.foundation", "winrt.windows.foundation.collections", "winrt.windows.devices.radios", "winrt.windows.devices.wifi", "winrt.windows.devices.bluetooth", "winrt.windows.devices.enumeration", "winrt.windows.networking", "winrt.windows.networking.connectivity", "winrt.windows.security.credentials", "winrt.windows.media", "winrt.windows.media.control", "winrt.windows.storage.streams"],
   "icon": "icon.png",
   "summary": {
     "en": "Quick settings: Wi-Fi, Bluetooth, sound, brightness, the theme, what plays and the power buttons",

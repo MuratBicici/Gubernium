@@ -205,7 +205,7 @@ Item {
             onPositionChanged: e => { if (pressed && (dragging || Math.abs(e.x - startX) > 4)) { dragging = true; fill.give(fill.fromX(e.x)) } }
             onReleased: { if (onGlyph && !dragging) fill.glyphPressed(); dragging = false }
             onCanceled: dragging = false
-            onWheel: e => fill.give(fill.target + (e.angleDelta.y > 0 ? 2 : -2))
+            onWheel: e => fill.give(fill.target + (e.angleDelta.y > 0 ? 1 : -1) * settings.values.wheel)
         }
     }
 
@@ -360,7 +360,8 @@ Item {
             // --- the processor and memory ---
             Row {
                 id: machine
-                anchors { top: sliders.bottom; topMargin: 14 }
+                visible: settings.values.graphs; height: visible ? implicitHeight : 0
+                anchors { top: sliders.bottom; topMargin: visible ? 14 : 0 }
                 width: parent.width; spacing: 8
                 Box {
                     objectName: "box cpu"
@@ -409,6 +410,7 @@ Item {
             Box {
                 id: song
                 objectName: "song"
+                visible: settings.values.player && height > 176   // on a very short screen there is no room for it
                 order: 5.6
                 anchors { top: machine.bottom; topMargin: 14; bottom: power.top; bottomMargin: 14 }
                 property real localPosition: 0
@@ -589,16 +591,18 @@ Item {
             active: root.page === "wifi" || root.page === "bt" || item !== null
             sourceComponent: Links { c: root.c; textFont: root.textFont; iconFont: root.iconFont; which: root.lastPage === "bt" ? "bt" : "wifi"; open: root.active && (root.page === "wifi" || root.page === "bt"); onBack: root.back(); onClose: root.dismiss() }
           }
-          Column {   // the settings
+          SettingsPage {   // the settings
             id: settingsPage
-            x: 15 + (1 - root.slide) * parent.width; y: 15; width: parent.width - 30; spacing: 18
+            objectName: "settingsPage"
+            x: 15 + (1 - root.slide) * parent.width; y: 15; width: parent.width - 30; height: parent.height - 30; titleSize: 19; settingsCorner: 16
             opacity: Math.min(1, root.slide * 1.3); visible: root.slide > 0.001 && root.lastPage === "settings"; enabled: root.page === "settings"
-            Item {
-                width: parent.width; height: 42
-                Pill { objectName: "backButton"; icon: "back"; implicitHeight: 32; anchors.verticalCenter: parent.verticalCenter; onClicked: root.back() }
-                Label { x: 46; anchors.verticalCenter: parent.verticalCenter; text: root.t.settings; font { pixelSize: 19; weight: Font.Bold } }
+            onBack: root.back()
+            SettingsGroup {
+                title: root.t.panel_settings
+                SettingSwitch { key: "graphs"; text: root.t.show_graphs }
+                SettingSwitch { key: "player"; text: root.t.show_player }
+                SettingChoice { key: "wheel"; text: root.t.wheel; options: [1, 2, 5].map(n => ({ id: n, name: n + "" })) }
             }
-            GeneralSettings { width: parent.width }
           }
         }
     }

@@ -77,5 +77,9 @@
   "could_not_turn_off": "Could not turn it off",
   "devices_connected": "{n} devices connected",
   "unnamed": "Unnamed device",
-  "missing_package": "A package is missing: install Gubernium again."
+  "missing_package": "A package is missing: install Gubernium again.",
+  "panel_settings": "Panel",
+  "show_graphs": "Processor and memory",
+  "show_player": "What is playing",
+  "wheel": "Points per wheel step on the sliders"
 }
