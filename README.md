@@ -26,6 +26,12 @@ taskbar back, and the mode stays for the next start.
 Open it with Ctrl+Alt+C, from its tray icon, or with `gubernium --show`. With Questium in the same Corium, "wifi",
 "bluetooth", "koyu mod" and "parlaklık 50" work from the search.
 
+## Installing it
+
+Windows 10 (1809) or later, 64-bit. With [Corium](https://github.com/MuratBicici/Corium), add Gubernium from Corium's list; that is the smallest download.
+On its own: download `Gubernium-<version>-setup.exe` from the latest release and open it; no administrator rights are needed.
+The files are not signed, so Windows may say that it does not know the publisher. The portable zip runs from any folder and keeps its data there.
+
 ## Settings and updates
 
 Which parts the panel has, and how far one turn of the wheel goes. Alone, the settings also hold the shortcut, the language, the look of the ium family (dark or light, the wallpaper's colours or your
