@@ -31,7 +31,12 @@ Item {
     function back() { page = ""; slide = 0; panel = ""; links.page(""); root.forceActiveFocus() }
     function radioText(r) { return !r.has ? t.none : r.busy ? (r.on ? t.turning_on : t.turning_off) : r.name || (r.on ? t.on : t.off) }
     function faded(color, a) { const q = Qt.color(color); return Qt.rgba(q.r, q.g, q.b, a) }
-    function clock(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
+    function clock(s) {
+        s = Math.max(0, Math.floor(s))
+        const h = Math.floor(s / 3600), two = n => String(n).padStart(2, "0")
+        return (h ? h + ":" + two(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ":" + two(s % 60)
+    }
+    function percent(n) { return t.percent.replace("{value}", Math.round(n)) }
     // the i-th section comes a little after the panel, from the right
     function late(i) { const k = Math.max(0, Math.min(1, (arrival - i * 0.05) / 0.62)); return Math.pow(1 - k, 4) }
 
@@ -129,7 +134,7 @@ Item {
             x: (inside ? caption.bar.end : caption.width) - 18 - width
             Behavior on x { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
             anchors.verticalCenter: parent.verticalCenter
-            text: !caption.bar.known ? root.t.missing : caption.bar.dim ? root.t.muted : Math.round(caption.bar.shown) + "%"; color: caption.ink
+            text: !caption.bar.known ? root.t.missing : caption.bar.dim ? root.t.muted : root.percent(caption.bar.shown); color: caption.ink
         }
     }
 
@@ -191,7 +196,8 @@ Item {
             }
         }
         // the words are drawn twice: light on the empty part, dark on the fill
-        Caption { bar: fill; ink: root.c.text }
+        // Light letters only outside the fill, dark ones only on it: one under the other would shine through at the edges and while fading
+        Item { x: inner.width; width: fill.width - x; height: parent.height; clip: true; Caption { x: -parent.x; bar: fill; ink: root.c.text } }
         Item { width: inner.width; height: parent.height; clip: true; Caption { bar: fill; ink: fill.dim || fill.shown < 0.5 ? root.c.text : root.c.base } }
         MouseArea {
             id: grip
@@ -276,11 +282,11 @@ Item {
         id: card
         objectName: "card"
         x: root.width - 10 - width + (1 - root.shown) * (width + 30)
-        y: 0; width: root.panelWidth; height: root.height - 10
+        y: 8; width: root.panelWidth; height: root.height - 18
         radius: 26
         border { width: 1; color: root.c.border }
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.tint(root.c.base, root.faded(root.c.accent, 0.13)) }
+            GradientStop { position: 0; color: Qt.tint(root.c.base, root.faded(root.c.accent, theme.light ? 0.035 : 0.13)) }
             GradientStop { position: 0.4; color: root.c.base }
             GradientStop { position: 1; color: root.c.base }
         }
@@ -367,7 +373,7 @@ Item {
                     objectName: "box cpu"
                     order: 4; opens: gubernium.vitaliumHere; width: (parent.width - 8) / 2; height: 104; clip: true
                     Words { x: 16; y: 12; text: root.t.cpu; font.pixelSize: 12; color: root.c.muted }
-                    Words { x: 16; y: 28; text: Math.round(root.d.cpu) + "%"; font.pixelSize: 25; font.weight: Font.Bold; color: root.c.accent }
+                    Words { x: 16; y: 28; text: root.percent(root.d.cpu); font.pixelSize: 25; font.weight: Font.Bold; color: root.c.accent }
                     Canvas {  // at the screen's own pixels: a Canvas is blurry at 150 % otherwise
                         id: graph
                         readonly property real ratio: Screen.devicePixelRatio
@@ -393,7 +399,7 @@ Item {
                     objectName: "box memory"
                     order: 4.6; opens: gubernium.vitaliumHere; width: (parent.width - 8) / 2; height: 104
                     Words { x: 16; y: 12; text: root.t.memory; font.pixelSize: 12; color: root.c.muted }
-                    Words { x: 16; y: 28; text: Math.round(root.d.memory) + "%"; font.pixelSize: 25; font.weight: Font.Bold; color: root.c.accent2 }
+                    Words { x: 16; y: 28; text: root.percent(root.d.memory); font.pixelSize: 25; font.weight: Font.Bold; color: root.c.accent2 }
                     Words {
                         x: 16; y: 63; font.pixelSize: 12; color: root.c.muted
                         text: (root.d.used.toFixed(1) + " / " + root.d.total.toFixed(1) + " GB").replace(/\./g, i18n.language === "tr" ? "," : ".")
@@ -454,29 +460,30 @@ Item {
                             Rectangle {
                                 required property int index
                                 anchors.centerIn: parent
-                                width: parent.width + 2 * (index + 1) * (1.5 + 6 * song.loud) * song.alive; height: width
+                                width: parent.width + 2 * (index + 1) * (1.5 + 3 * song.loud) * song.alive; height: width
                                 radius: 16 + (width - parent.width) / 2
                                 color: root.faded(index ? root.c.accent2 : root.c.accent, index ? 0.16 : 0.34)
                                 opacity: song.alive
                                 z: -1 - index
                             }
                         }
-                        Rectangle { anchors.fill: parent; radius: 16; color: root.c.hover; Glyph { anchors.centerIn: parent; text: "\uE8D6"; font.pixelSize: parent.width * 0.3; color: root.c.accent } }
+                        Rectangle { anchors.fill: parent; radius: 16; color: root.c.hover; Glyph { anchors.centerIn: parent; visible: shownCover.opacity < 1; text: "\uE8D6"; font.pixelSize: parent.width * 0.3; color: root.c.accent } }
                         Image {
                             id: picture
-                            anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: false; cache: false
+                            anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: false; cache: false; retainWhileLoading: true
                             sourceSize.width: Math.ceil(width * Screen.devicePixelRatio)
                             source: root.playing ? (root.m.coverUrl || "") : ""
                         }
                         Rectangle { id: coverMask; anchors.fill: parent; radius: 16; visible: false; layer.enabled: true; layer.smooth: true }
                         MultiEffect {
+                            id: shownCover
                             anchors.fill: parent; source: picture; maskEnabled: true; maskSource: coverMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0
                             opacity: picture.status === Image.Ready && picture.source != "" ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 200 } }
                         }
                     }
                     Column {
-                        x: inside.wide ? 0 : cover.width + 20
+                        x: inside.wide ? 0 : cover.width + 24
                         y: inside.wide ? cover.height + 12 : (cover.height - height) / 2
                         width: inside.width - x
                         Words { objectName: "songTitle"; width: parent.width; text: root.m.title || ""; font.pixelSize: 17; font.weight: Font.Bold; horizontalAlignment: inside.wide ? Text.AlignHCenter : Text.AlignLeft }

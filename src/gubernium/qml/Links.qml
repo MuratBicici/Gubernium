@@ -1,4 +1,5 @@
 import QtQuick
+import Ium
 
 // The panel's Wi-Fi and Bluetooth page: the radio's switch, the networks or the paired devices, connecting.
 Item {
@@ -56,17 +57,9 @@ Item {
     // ---------- the head ----------
     Item {
         id: head
-        width: parent.width; height: 48
-        Rectangle {
-            id: backButton
-            objectName: "linksBack"
-            width: 42; height: 42; radius: backMouse.containsMouse ? 14 : 21; anchors.verticalCenter: parent.verticalCenter; color: backMouse.containsMouse ? page.c.hover : page.c.surface
-            Behavior on radius { NumberAnimation { duration: 200 } }
-            Behavior on color { ColorAnimation { duration: 150 } }
-            Glyph { anchors.centerIn: parent; text: "\uE72B"; font.pixelSize: 15 }
-            MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.back() }
-        }
-        Words { id: title; anchors { left: backButton.right; leftMargin: 14; verticalCenter: parent.verticalCenter } text: page.wifi ? page.t.wifi : page.t.bluetooth; font.pixelSize: 23; font.weight: Font.Bold }
+        width: parent.width; height: 36  // as on the settings page beside it
+        Pill { id: backButton; objectName: "linksBack"; icon: "back"; implicitHeight: 32; anchors.verticalCenter: parent.verticalCenter; onClicked: page.back() }
+        Words { id: title; anchors { left: backButton.right; leftMargin: 14; verticalCenter: parent.verticalCenter } text: page.wifi ? page.t.wifi : page.t.bluetooth; font.pixelSize: 19; font.weight: Font.Bold }
         Rectangle {   // look again
             anchors { left: title.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
             visible: page.wifi && page.r.on; width: 34; height: 34; radius: 17; color: scanMouse.containsMouse ? page.c.hover : page.faded(page.c.hover, 0)
@@ -116,11 +109,13 @@ Item {
         Behavior on opacity { enabled: list.mine; NumberAnimation { duration: 180 } }
         add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 220 } }
         displaced: Transition { NumberAnimation { property: "y"; duration: 280; easing.type: Easing.OutCubic } NumberAnimation { property: "opacity"; to: 1; duration: 160 } }
-        move: Transition { NumberAnimation { property: "y"; duration: 280; easing.type: Easing.OutCubic } }
+        move: Transition { NumberAnimation { property: "y"; duration: 280; easing.type: Easing.OutCubic } NumberAnimation { property: "opacity"; to: 1; duration: 160 } }
     }
 
     List { id: networkList; objectName: "networks"; mine: page.wifi; model: links.networks; delegate: networkRow }
     List { id: deviceList; objectName: "devices"; mine: !page.wifi; model: links.devices; delegate: deviceRow }
+    Edges { flick: networkList }
+    Edges { flick: deviceList }
 
     component Line: Rectangle {
         id: line
@@ -247,7 +242,7 @@ Item {
             glyph: model.glyph; name: model.name; connected: model.connected; busy: model.busy; failed: model.failed
             under: model.note ? model.note : model.connected ? (!sounds ? page.t.connected : model.output && model.mic ? page.t.sound_and_mic : model.output ? page.t.sound_only : model.mic ? page.t.mic_only : page.t.no_sound)
                 : over && model.audio ? page.t.click_to_connect : page.t.not_connected
-            side: model.connected && model.battery >= 0 ? model.battery + "%" : ""
+            side: model.connected && model.battery >= 0 ? page.t.percent.replace("{value}", model.battery) : ""
             faint: model.connected ? 1 : 0.7
             onPressed: links.device(model.key)
         }

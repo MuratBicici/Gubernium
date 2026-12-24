@@ -18,6 +18,7 @@ Item {
     // ink starts 6 px in from either edge, as in the pieces beside it; the Bluetooth sign 7 px after the Wi-Fi
     implicitWidth: paired ? 42 : 28
     height: bar.height
+    clip: true  // the Bluetooth sign appears as the piece grows, not past its end
     Behavior on implicitWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
     HoverHandler { id: hover }
 
@@ -35,22 +36,20 @@ Item {
         + arc(4.5, bars >= 2) + arc(9, bars >= 3) + arc(13.5, bars >= 4) + (wifiOn ? "" : '<path d="M4.5 4.5 L19.5 19.5"/>')
     readonly property string cableBody: '<path d="M7 4.5 H17 V12.5 H14.5 V15.5 H9.5 V12.5 H7 Z M10 7.5 V9.5 M12 7.5 V9.5 M14 7.5 V9.5 M12 15.5 V20"/>'
 
-    Image {
+    Crisp {
         id: sign
         objectName: "signal"
         property string body: button.cable ? button.cableBody : button.wifiBody
         x: 5; anchors.verticalCenter: parent.verticalCenter
-        width: 18; height: 18
-        sourceSize: Qt.size(Math.ceil(18 * Screen.devicePixelRatio), Math.ceil(18 * Screen.devicePixelRatio))
+        size: 18
         source: button.svg(body)
         scale: mouse.pressed ? 0.88 : 1
         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
     }
-    Image {
+    Crisp {
         objectName: "paired"
         x: 23; anchors.verticalCenter: parent.verticalCenter
-        width: 18; height: 18
-        sourceSize: Qt.size(Math.ceil(18 * Screen.devicePixelRatio), Math.ceil(18 * Screen.devicePixelRatio))
+        size: 18
         visible: opacity > 0; opacity: button.paired ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
         source: button.svg('<path d="M8 8.5 L16 15.5 L12 19 V5 L16 8.5 L8 15.5"/>')  // as tall as the speaker beside it
