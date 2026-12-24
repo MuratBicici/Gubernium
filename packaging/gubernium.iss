@@ -43,9 +43,6 @@ Filename: "{app}\Gubernium.exe"; Description: "{cm:LaunchProgram,Gubernium}"; Fl
 ; A silent update: what was running runs again
 Filename: "{app}\Gubernium.exe"; Parameters: "--wait"; Flags: nowait; Check: WasRunning
 
-[UninstallRun]
-Filename: "{app}\Gubernium.exe"; Parameters: "--quit"; RunOnceId: "Quit"; Flags: skipifdoesntexist
-
 [UninstallDelete]
 ; The settings stay, the copies of the program icons go
 Type: filesandordirs; Name: "{localappdata}\ium\gubernium\icons"
@@ -54,6 +51,26 @@ Type: filesandordirs; Name: "{app}\_internal"
 [Code]
 var
   Running: Boolean;
+
+procedure Quit();  // and wait until Windows lets the program's file go: what still runs cannot be replaced or deleted
+var
+  Code, Tries: Integer;
+  Taken: TFileStream;
+begin
+  if not FileExists(ExpandConstant('{app}\Gubernium.exe')) then
+    Exit;
+  Exec(ExpandConstant('{app}\Gubernium.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  for Tries := 1 to 80 do
+  begin
+    Sleep(250);
+    try
+      Taken := TFileStream.Create(ExpandConstant('{app}\Gubernium.exe'), fmOpenReadWrite);
+      Taken.Free;
+      Exit;
+    except
+    end;
+  end;
+end;
 
 function WasRunning(): Boolean;
 begin
@@ -70,6 +87,8 @@ procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
   Packs: String;
 begin
+  if Step = usUninstall then
+    Quit();
   if Step = usPostUninstall then
   begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Gubernium');
@@ -83,14 +102,8 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
-var
-  Code: Integer;
 begin
-  if FileExists(ExpandConstant('{app}\Gubernium.exe')) then
-  begin
-    Running := WizardSilent and FileExists(ExpandConstant('{localappdata}\ium\gubernium\running.lock'));
-    Exec(ExpandConstant('{app}\Gubernium.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
-    Sleep(1500);
-  end;
+  Running := WizardSilent and FileExists(ExpandConstant('{app}\Gubernium.exe')) and FileExists(ExpandConstant('{localappdata}\ium\gubernium\running.lock'));
+  Quit();
   Result := '';
 end;
