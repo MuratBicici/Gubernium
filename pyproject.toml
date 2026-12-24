@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gubernium"
-version = "0.2.1"
+version = "0.2.2"
 description = "Quick settings: Wi-Fi, Bluetooth, sound, brightness, the theme, what plays and the power buttons"
 readme = "README.md"
 license = "MIT"

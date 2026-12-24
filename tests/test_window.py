@@ -71,11 +71,11 @@ SCRIPT = """
 """
 
 
-def run(tmp_path, body: str) -> dict:
+def run(tmp_path, body: str, tall: int = 1060) -> dict:
     script = tmp_path / "offscreen.py"
     script.write_text(textwrap.dedent(SCRIPT) + textwrap.dedent(body), encoding="utf-8")
     # as tall as a usual screen: on a shorter one the player has no room and hides
-    (tmp_path / "screen.json").write_text('{"screens": [{"name": "one", "x": 0, "y": 0, "width": 1700, "height": 1060, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}')
+    (tmp_path / "screen.json").write_text('{"screens": [{"name": "one", "x": 0, "y": 0, "width": 1700, "height": 1060, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}'.replace("1060", str(tall)))
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen:configfile=screen.json", "QT_QPA_FONTDIR": "C:/Windows/Fonts", "IUM_HOME": str(tmp_path / "ium"), "PYTHONIOENCODING": "utf-8"}
     done = subprocess.run([sys.executable, str(script), str(Path(__file__).parent), *sys.argv[1:2] * 0], cwd=tmp_path, env=env, capture_output=True, text=True, encoding="utf-8", timeout=120, check=False)
     assert done.returncode == 0, done.stderr
@@ -158,6 +158,30 @@ def test_the_panel(tmp_path):
     assert result["settings"]
     assert result["reading after"] is False
     assert result["bars after stop"] == [False, True]  # given back when Gubernium closes
+
+
+def test_a_short_screen_scrolls_and_nothing_lies_over_the_power_buttons(tmp_path):
+    result = run(tmp_path, """
+        module.handle("show")
+        events(1.6)
+        root = module.window.root()
+        window = root.window()
+        upper, power, memory = named(root, "upper"), named(root, "power lock"), named(root, "box memory")
+        def edge(item, y): return item.mapToScene(QPointF(0, y)).y()
+        result = {"room": edge(power, 0) - edge(upper, upper.height()), "hidden at first": edge(memory, memory.height()) - edge(upper, upper.height())}
+        upper.setProperty("contentY", upper.property("contentHeight") - upper.height())
+        events(0.3)
+        result["reached"] = edge(upper, upper.height()) - edge(memory, memory.height())
+        click(window, named(root, "box memory"))
+        events(0.3)
+        result["vitalium"] = vitalium.done
+        result["warnings"] = [w for w in warnings if "qml" in w.lower()]
+        module.stop()
+        print(json.dumps(result))
+    """, tall=650)
+    assert result["room"] >= 12
+    assert result["hidden at first"] > 0 and 0 <= result["reached"] < 2
+    assert result["vitalium"] == ["show"]
 
 
 def test_the_bar_button(tmp_path):

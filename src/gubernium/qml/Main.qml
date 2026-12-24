@@ -127,7 +127,7 @@ Item {
         property color ink
         width: bar.width; height: bar.height
         Glyph { x: 16; width: 24; height: parent.height; text: caption.bar.glyph; font.pixelSize: 17; color: caption.ink }
-        Words { x: 52; anchors.verticalCenter: parent.verticalCenter; text: caption.bar.name; color: caption.ink }
+        Words { x: 58; anchors.verticalCenter: parent.verticalCenter; text: caption.bar.name; color: caption.ink }
         Words {
             // once the fill reaches the number, the number moves inside the fill instead of being cut in two
             readonly property bool inside: caption.bar.known && caption.bar.end > caption.width - 66
@@ -300,117 +300,132 @@ Item {
             x: 15 - root.slide * 90; y: 15; width: parent.width - 30; height: parent.height - 30
             opacity: 1 - root.slide; visible: opacity > 0.01; enabled: root.page === ""
 
-            // --- the clock ---
-            Item {
-                id: clockBox
-                width: parent.width; height: 92
-                transform: Translate { x: root.late(0) * 130 }
-                opacity: 1 - root.late(0)
-                property date now: new Date()
-                function refresh() { now = new Date() }
-                Timer { interval: 1000; repeat: true; running: root.active; onTriggered: clockBox.refresh() }
-                Words { x: 4; y: -8; text: Qt.formatTime(clockBox.now, "HH:mm"); font.pixelSize: 62; font.weight: Font.Bold }
-                Words { x: 7; y: 66; text: clockBox.now.toLocaleDateString(Qt.locale(i18n.language === "tr" ? "tr_TR" : "en_GB"), "d MMMM yyyy, dddd"); color: root.c.muted }
-                Text {
-                    anchors { right: parent.right; rightMargin: 6; top: parent.top; topMargin: 2 }
-                    text: "日月火水木金土".charAt(clockBox.now.getDay())
-                    color: root.c.accent
-                    font { family: "Yu Gothic UI"; pixelSize: 58; weight: Font.Bold }
-                }
-            }
+            // What stands above the power buttons. On a short screen there is no room for all of it: then it scrolls.
+            Flickable {
+                id: upper
+                objectName: "upper"
+                y: -8; width: parent.width; height: power.y - 14 - y      // 8 above: the tall digits begin there
+                contentHeight: machine.y + machine.height + 8
+                readonly property bool scrolls: contentHeight > height + 1
+                interactive: scrolls; clip: scrolls; boundsBehavior: Flickable.StopAtBounds
+                Connections { target: root; function onActiveChanged() { if (root.active) upper.contentY = 0 } }
+                Item {
+                  y: 8; width: upper.width; height: upper.contentHeight - 8
 
-            // --- the tiles ---
-            Grid {
-                id: tiles
-                anchors { top: clockBox.bottom; topMargin: 12 }
-                width: parent.width; columns: 2; spacing: 8
-                transform: Translate { x: root.late(1) * 130 }
-                opacity: 1 - root.late(1)
-                readonly property real each: (width - 8) / 2
-                Tile { objectName: "tile quiet"; width: tiles.each; glyph: "\uE7ED"; title: root.t.quiet; chosen: root.d.quiet; onPressed: board.flip("quiet") }
-                Tile { objectName: "tile dark"; width: tiles.each; glyph: "\uE708"; title: root.t.dark; chosen: root.d.dark; onPressed: board.flip("dark") }
-                Tile {
-                    objectName: "tile wifi"; width: tiles.each; glyph: "\uE701"; title: root.t.wifi; hasPage: true; chosen: root.b.wifi.on
-                    status: root.radioText(root.b.wifi); opacity: root.b.wifi.has ? 1 : 0.5
-                    onPressed: links.turn("wifi", !chosen); onMore: root.openPage("wifi")
-                }
-                Tile {
-                    objectName: "tile bt"; width: tiles.each; glyph: "\uE702"; title: root.t.bluetooth; hasPage: true; chosen: root.b.bt.on
-                    status: root.radioText(root.b.bt); opacity: root.b.bt.has ? 1 : 0.5
-                    onPressed: links.turn("bt", !chosen); onMore: root.openPage("bt")
-                }
-                Tile { objectName: "tile taskbar"; width: tiles.each; glyph: "\uE90E"; title: root.t.taskbar; status: chosen ? root.t.taskbar_open : root.t.taskbar_closed; chosen: root.d.taskbar; onPressed: board.flip("taskbar") }
-                Tile { objectName: "tile keyboard"; width: tiles.each; glyph: "\uE765"; title: root.t.keyboard; status: root.t.on_screen; onPressed: { board.later("keyboard"); root.dismiss() } }
-            }
+                  // --- the clock ---
+                  Item {
+                      id: clockBox
+                      width: parent.width; height: 92
+                      transform: Translate { x: root.late(0) * 130 }
+                      opacity: 1 - root.late(0)
+                      property date now: new Date()
+                      function refresh() { now = new Date() }
+                      Timer { interval: 1000; repeat: true; running: root.active; onTriggered: clockBox.refresh() }
+                      Words { x: 4; y: -8; text: Qt.formatTime(clockBox.now, "HH:mm"); font.pixelSize: 62; font.weight: Font.Bold }
+                      Words { x: 7; y: 66; text: clockBox.now.toLocaleDateString(Qt.locale(i18n.language === "tr" ? "tr_TR" : "en_GB"), "d MMMM yyyy, dddd"); color: root.c.muted }
+                      Text {
+                          anchors { right: parent.right; rightMargin: 6; top: parent.top; topMargin: 2 }
+                          text: "日月火水木金土".charAt(clockBox.now.getDay())
+                          color: root.c.accent
+                          font { family: "Yu Gothic UI"; pixelSize: 58; weight: Font.Bold }
+                      }
+                  }
 
-            // --- the sliders ---
-            Column {
-                id: sliders
-                anchors { top: tiles.bottom; topMargin: 14 }
-                width: parent.width; spacing: 8
-                transform: Translate { x: root.late(2.4) * 130 }
-                opacity: 1 - root.late(2.4)
-                Fill {
-                    objectName: "fill volume"; width: parent.width; name: root.t.volume; value: root.d.volume; dim: root.d.volumeMuted
-                    glyph: dim ? "\uE74F" : "\uE767"
-                    onMoved: v => board.set("volume", v); onGlyphPressed: board.flip("volumeMuted")
-                }
-                Fill {
-                    objectName: "fill mic"; width: parent.width; name: root.t.mic; value: root.d.mic; dim: root.d.micMuted
-                    glyph: dim ? "\uF781" : "\uE720"; tint: Qt.tint(root.c.accent, root.faded(root.c.accent2, 0.5))
-                    onMoved: v => board.set("mic", v); onGlyphPressed: board.flip("micMuted")
-                }
-                Fill { objectName: "fill brightness"; width: parent.width; glyph: "\uE706"; name: root.t.brightness; value: root.d.brightness; tint: root.c.accent2; onMoved: v => board.set("brightness", v) }
-            }
+                  // --- the tiles ---
+                  Grid {
+                      id: tiles
+                      anchors { top: clockBox.bottom; topMargin: 12 }
+                      width: parent.width; columns: 2; spacing: 8
+                      transform: Translate { x: root.late(1) * 130 }
+                      opacity: 1 - root.late(1)
+                      readonly property real each: (width - 8) / 2
+                      Tile { objectName: "tile quiet"; width: tiles.each; glyph: "\uE7ED"; title: root.t.quiet; chosen: root.d.quiet; onPressed: board.flip("quiet") }
+                      Tile { objectName: "tile dark"; width: tiles.each; glyph: "\uE708"; title: root.t.dark; chosen: root.d.dark; onPressed: board.flip("dark") }
+                      Tile {
+                          objectName: "tile wifi"; width: tiles.each; glyph: "\uE701"; title: root.t.wifi; hasPage: true; chosen: root.b.wifi.on
+                          status: root.radioText(root.b.wifi); opacity: root.b.wifi.has ? 1 : 0.5
+                          onPressed: links.turn("wifi", !chosen); onMore: root.openPage("wifi")
+                      }
+                      Tile {
+                          objectName: "tile bt"; width: tiles.each; glyph: "\uE702"; title: root.t.bluetooth; hasPage: true; chosen: root.b.bt.on
+                          status: root.radioText(root.b.bt); opacity: root.b.bt.has ? 1 : 0.5
+                          onPressed: links.turn("bt", !chosen); onMore: root.openPage("bt")
+                      }
+                      Tile { objectName: "tile taskbar"; width: tiles.each; glyph: "\uE90E"; title: root.t.taskbar; status: chosen ? root.t.taskbar_open : root.t.taskbar_closed; chosen: root.d.taskbar; onPressed: board.flip("taskbar") }
+                      Tile { objectName: "tile keyboard"; width: tiles.each; glyph: "\uE765"; title: root.t.keyboard; status: root.t.on_screen; onPressed: { board.later("keyboard"); root.dismiss() } }
+                  }
 
-            // --- the processor and memory ---
-            Row {
-                id: machine
-                visible: settings.values.graphs; height: visible ? implicitHeight : 0
-                anchors { top: sliders.bottom; topMargin: visible ? 14 : 0 }
-                width: parent.width; spacing: 8
-                Box {
-                    objectName: "box cpu"
-                    order: 4; opens: gubernium.vitaliumHere; width: (parent.width - 8) / 2; height: 104; clip: true
-                    Words { x: 16; y: 12; text: root.t.cpu; font.pixelSize: 12; color: root.c.muted }
-                    Words { x: 16; y: 28; text: root.percent(root.d.cpu); font.pixelSize: 25; font.weight: Font.Bold; color: root.c.accent }
-                    Canvas {  // at the screen's own pixels: a Canvas is blurry at 150 % otherwise
-                        id: graph
-                        readonly property real ratio: Screen.devicePixelRatio
-                        readonly property real w: parent.width - 16
-                        x: 8; y: parent.height - 8 - 34
-                        width: w * ratio; height: 34 * ratio
-                        scale: 1 / ratio; transformOrigin: Item.TopLeft
-                        property var points: root.d.history
-                        onPointsChanged: requestPaint()
-                        onWidthChanged: requestPaint()
-                        Connections { target: theme; function onChanged() { graph.requestPaint() } }
-                        onPaint: {
-                            const g = getContext("2d"), n = points.length, h = 34, step = w / (n - 1), ink = Qt.color(root.c.accent)
-                            g.reset(); g.scale(ratio, ratio); g.beginPath()
-                            for (let i = 0; i < n; i++) { const y = h - 2 - points[i] / 100 * (h - 4); if (i) g.lineTo(i * step, y); else g.moveTo(0, y) }
-                            g.strokeStyle = Qt.rgba(ink.r, ink.g, ink.b, 1); g.lineWidth = 2; g.lineJoin = "round"; g.stroke()
-                            g.lineTo(w, h); g.lineTo(0, h); g.closePath()
-                            g.fillStyle = Qt.rgba(ink.r, ink.g, ink.b, 0.18); g.fill()
-                        }
-                    }
-                }
-                Box {
-                    objectName: "box memory"
-                    order: 4.6; opens: gubernium.vitaliumHere; width: (parent.width - 8) / 2; height: 104
-                    Words { x: 16; y: 12; text: root.t.memory; font.pixelSize: 12; color: root.c.muted }
-                    Words { x: 16; y: 28; text: root.percent(root.d.memory); font.pixelSize: 25; font.weight: Font.Bold; color: root.c.accent2 }
-                    Words {
-                        x: 16; y: 63; font.pixelSize: 12; color: root.c.muted
-                        text: (root.d.used.toFixed(1) + " / " + root.d.total.toFixed(1) + " GB").replace(/\./g, i18n.language === "tr" ? "," : ".")
-                    }
-                    Rectangle {
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16; bottomMargin: 13 }
-                        height: 6; radius: 3; color: root.c.hover
-                        Rectangle { height: 6; radius: 3; color: root.c.accent2; width: parent.width * root.d.memory / 100; Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } } }
-                    }
+                  // --- the sliders ---
+                  Column {
+                      id: sliders
+                      anchors { top: tiles.bottom; topMargin: 14 }
+                      width: parent.width; spacing: 8
+                      transform: Translate { x: root.late(2.4) * 130 }
+                      opacity: 1 - root.late(2.4)
+                      Fill {
+                          objectName: "fill volume"; width: parent.width; name: root.t.volume; value: root.d.volume; dim: root.d.volumeMuted
+                          glyph: dim ? "\uE74F" : "\uE767"
+                          onMoved: v => board.set("volume", v); onGlyphPressed: board.flip("volumeMuted")
+                      }
+                      Fill {
+                          objectName: "fill mic"; width: parent.width; name: root.t.mic; value: root.d.mic; dim: root.d.micMuted
+                          glyph: dim ? "\uF781" : "\uE720"; tint: Qt.tint(root.c.accent, root.faded(root.c.accent2, 0.5))
+                          onMoved: v => board.set("mic", v); onGlyphPressed: board.flip("micMuted")
+                      }
+                      Fill { objectName: "fill brightness"; width: parent.width; glyph: "\uE706"; name: root.t.brightness; value: root.d.brightness; tint: root.c.accent2; onMoved: v => board.set("brightness", v) }
+                  }
+
+                  // --- the processor and memory ---
+                  Row {
+                      id: machine
+                      visible: settings.values.graphs; height: visible ? implicitHeight : 0
+                      anchors { top: sliders.bottom; topMargin: visible ? 14 : 0 }
+                      width: parent.width; spacing: 8
+                      Box {
+                          objectName: "box cpu"
+                          order: 4; opens: gubernium.vitaliumHere; width: (parent.width - 8) / 2; height: 104; clip: true
+                          Words { x: 16; y: 12; text: root.t.cpu; font.pixelSize: 12; color: root.c.muted }
+                          Words { x: 16; y: 28; text: root.percent(root.d.cpu); font.pixelSize: 25; font.weight: Font.Bold; color: root.c.accent }
+                          Canvas {  // at the screen's own pixels: a Canvas is blurry at 150 % otherwise
+                              id: graph
+                              readonly property real ratio: Screen.devicePixelRatio
+                              readonly property real w: parent.width - 16
+                              x: 8; y: parent.height - 8 - 34
+                              width: w * ratio; height: 34 * ratio
+                              scale: 1 / ratio; transformOrigin: Item.TopLeft
+                              property var points: root.d.history
+                              onPointsChanged: requestPaint()
+                              onWidthChanged: requestPaint()
+                              Connections { target: theme; function onChanged() { graph.requestPaint() } }
+                              onPaint: {
+                                  const g = getContext("2d"), n = points.length, h = 34, step = w / (n - 1), ink = Qt.color(root.c.accent)
+                                  g.reset(); g.scale(ratio, ratio); g.beginPath()
+                                  for (let i = 0; i < n; i++) { const y = h - 2 - points[i] / 100 * (h - 4); if (i) g.lineTo(i * step, y); else g.moveTo(0, y) }
+                                  g.strokeStyle = Qt.rgba(ink.r, ink.g, ink.b, 1); g.lineWidth = 2; g.lineJoin = "round"; g.stroke()
+                                  g.lineTo(w, h); g.lineTo(0, h); g.closePath()
+                                  g.fillStyle = Qt.rgba(ink.r, ink.g, ink.b, 0.18); g.fill()
+                              }
+                          }
+                      }
+                      Box {
+                          objectName: "box memory"
+                          order: 4.6; opens: gubernium.vitaliumHere; width: (parent.width - 8) / 2; height: 104
+                          Words { x: 16; y: 12; text: root.t.memory; font.pixelSize: 12; color: root.c.muted }
+                          Words { x: 16; y: 28; text: root.percent(root.d.memory); font.pixelSize: 25; font.weight: Font.Bold; color: root.c.accent2 }
+                          Words {
+                              x: 16; y: 63; font.pixelSize: 12; color: root.c.muted
+                              text: (root.d.used.toFixed(1) + " / " + root.d.total.toFixed(1) + " GB").replace(/\./g, i18n.language === "tr" ? "," : ".")
+                          }
+                          Rectangle {
+                              anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16; bottomMargin: 13 }
+                              height: 6; radius: 3; color: root.c.hover
+                              Rectangle { height: 6; radius: 3; color: root.c.accent2; width: parent.width * root.d.memory / 100; Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } } }
+                          }
+                      }
+                  }
                 }
             }
+            Edges { flick: upper }
 
             // --- what plays: fills the room that is left ---
             Box {
@@ -418,7 +433,7 @@ Item {
                 objectName: "song"
                 visible: settings.values.player && height > 176   // on a very short screen there is no room for it
                 order: 5.6
-                anchors { top: machine.bottom; topMargin: 14; bottom: power.top; bottomMargin: 14 }
+                y: machine.y + machine.height + 14; height: power.y - 14 - y
                 property real localPosition: 0
                 property real shownPosition: 0
                 // 1 while it plays, slowly 0 when it pauses
