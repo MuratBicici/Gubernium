@@ -1,7 +1,7 @@
 # Gubernium
 
-Quick settings for Windows: a panel at the right edge of the screen. Part of the ium family; runs on its own or inside
-Corium, where its network sign sits on the bar.
+Quick settings for Windows: a panel at the right edge of the screen (the left one when its gear is on that side of Corium's bar). Part of the ium family; runs on its own or inside
+Corium, where its gear sits on the bar.
 
 - **The clock**, the date, and the day's sign.
 - **Six tiles**: do not disturb, the dark theme, Wi-Fi, Bluetooth, Windows' taskbar (on, or closed) and the touch keyboard.
@@ -13,15 +13,16 @@ Corium, where its network sign sits on the bar.
 - **The processor and the memory**. With Vitalium in the same Corium, a click opens it.
 - **What plays**: the cover, the song, a timeline to seek, and the buttons. Space plays and pauses.
 - **The power buttons**: Windows' settings, lock, sleep, restart and shut down. The last three are held to confirm.
-- **On the bar** (inside Corium): the Wi-Fi signal (a cable when the internet comes through one), and a small Bluetooth sign
-  while a device is connected. A click opens the panel.
+- **On the bar** (inside Corium): a gear, the same as on the family's settings buttons. A click opens the panel.
 
-While the panel is closed only the radios and the connection are read, every five seconds, for the bar (the paired devices every twenty). A Wi-Fi
+While the panel is closed only the radios and the connection are read, every five seconds (the paired devices every twenty), so the panel opens with them. A Wi-Fi
 password goes only to Windows; Gubernium does not keep or write it.
 
 The taskbar tile is a mode, not whether the taskbar shows at the moment. Closed, Gubernium closes Windows' taskbar as soon
-as it starts and closes it again whenever Explorer brings it back (every 750 ms); when Gubernium itself closes it gives the
-taskbar back, and the mode stays for the next start.
+as it starts, and a small helper process (`taskbar.py`) closes it again within a few milliseconds whenever Explorer brings it
+back. When Gubernium itself closes, or stops without a word, the taskbar comes back, and the mode stays for the next start.
+While Gubernium or Corium only starts again with a new version, it stays closed. Windows' own "automatically hide the taskbar"
+setting is not touched: where it is off, Windows goes on keeping the closed taskbar's strip of the screen free.
 
 Open it with Ctrl+Alt+C, from its tray icon, or with `gubernium --show`. With Questium in the same Corium, "wifi",
 "bluetooth", "koyu mod" and "parlaklık 50" work from the search.

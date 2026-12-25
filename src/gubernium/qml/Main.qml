@@ -17,6 +17,8 @@ Item {
     readonly property bool playing: !!(m && m.title)
     readonly property var b: links.state
     property bool fromBottom: false
+    property bool fromLeft: false             // at the left edge of the screen (main.py, `place`): everything comes from there
+    readonly property int side: fromLeft ? -1 : 1
     property string panel: ""                 // "" or "settings": the engine sets it for the settings command
     property string page: ""                  // "", "wifi", "bt" or "settings"
     property string lastPage: "wifi"          // the page keeps its content while it slides away
@@ -37,7 +39,7 @@ Item {
         return (h ? h + ":" + two(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ":" + two(s % 60)
     }
     function percent(n) { return t.percent.replace("{value}", Math.round(n)) }
-    // the i-th section comes a little after the panel, from the right
+    // the i-th section comes a little after the panel, from the same side
     function late(i) { const k = Math.max(0, Math.min(1, (arrival - i * 0.05) / 0.62)); return Math.pow(1 - k, 4) }
 
     // --- called by the window ---
@@ -77,7 +79,7 @@ Item {
             anchors.fill: parent; enabled: box.opens; hoverEnabled: enabled; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: { root.dismiss(); gubernium.openVitalium() }
         }
-        transform: Translate { x: root.late(box.order) * 130 }
+        transform: Translate { x: root.late(box.order) * 130 * root.side }
         opacity: 1 - root.late(box.order)
     }
 
@@ -281,7 +283,7 @@ Item {
     Rectangle {
         id: card
         objectName: "card"
-        x: root.width - 10 - width + (1 - root.shown) * (width + 30)
+        x: (root.fromLeft ? 10 : root.width - 10 - width) + (1 - root.shown) * (width + 30) * root.side
         y: 8; width: root.panelWidth; height: root.height - 18
         radius: 26
         border { width: 1; color: root.c.border }
@@ -297,7 +299,7 @@ Item {
           clip: true      // the sections do not show outside the card while they come
           Item {
             id: body
-            x: 15 - root.slide * 90; y: 15; width: parent.width - 30; height: parent.height - 30
+            x: 15 - root.slide * 90 * root.side; y: 15; width: parent.width - 30; height: parent.height - 30
             opacity: 1 - root.slide; visible: opacity > 0.01; enabled: root.page === ""
 
             // What stands above the power buttons. On a short screen there is no room for all of it: then it scrolls.
@@ -316,7 +318,7 @@ Item {
                   Item {
                       id: clockBox
                       width: parent.width; height: 92
-                      transform: Translate { x: root.late(0) * 130 }
+                      transform: Translate { x: root.late(0) * 130 * root.side }
                       opacity: 1 - root.late(0)
                       property date now: new Date()
                       function refresh() { now = new Date() }
@@ -336,7 +338,7 @@ Item {
                       id: tiles
                       anchors { top: clockBox.bottom; topMargin: 12 }
                       width: parent.width; columns: 2; spacing: 8
-                      transform: Translate { x: root.late(1) * 130 }
+                      transform: Translate { x: root.late(1) * 130 * root.side }
                       opacity: 1 - root.late(1)
                       readonly property real each: (width - 8) / 2
                       Tile { objectName: "tile quiet"; width: tiles.each; glyph: "\uE7ED"; title: root.t.quiet; chosen: root.d.quiet; onPressed: board.flip("quiet") }
@@ -360,7 +362,7 @@ Item {
                       id: sliders
                       anchors { top: tiles.bottom; topMargin: 14 }
                       width: parent.width; spacing: 8
-                      transform: Translate { x: root.late(2.4) * 130 }
+                      transform: Translate { x: root.late(2.4) * 130 * root.side }
                       opacity: 1 - root.late(2.4)
                       Fill {
                           objectName: "fill volume"; width: parent.width; name: root.t.volume; value: root.d.volume; dim: root.d.volumeMuted
@@ -573,7 +575,7 @@ Item {
                 id: power
                 anchors.bottom: parent.bottom
                 width: parent.width; height: 46
-                transform: Translate { x: root.late(6.6) * 130 }
+                transform: Translate { x: root.late(6.6) * 130 * root.side }
                 opacity: 1 - root.late(6.6)
                 Row {
                     width: parent.width; spacing: 8
@@ -608,7 +610,7 @@ Item {
             }
           }
           Loader {   // the Wi-Fi and Bluetooth page, loaded the first time it opens
-            x: 15 + (1 - root.slide) * parent.width; y: 15; width: parent.width - 30; height: parent.height - 30
+            x: 15 + (1 - root.slide) * parent.width * root.side; y: 15; width: parent.width - 30; height: parent.height - 30
             opacity: Math.min(1, root.slide * 1.3); visible: root.slide > 0.001 && root.lastPage !== "settings"; enabled: root.page === "wifi" || root.page === "bt"
             active: root.page === "wifi" || root.page === "bt" || item !== null
             sourceComponent: Links { c: root.c; textFont: root.textFont; iconFont: root.iconFont; which: root.lastPage === "bt" ? "bt" : "wifi"; open: root.active && (root.page === "wifi" || root.page === "bt"); onBack: root.back(); onClose: root.dismiss() }
@@ -616,7 +618,7 @@ Item {
           SettingsPage {   // the settings
             id: settingsPage
             objectName: "settingsPage"
-            x: 15 + (1 - root.slide) * parent.width; y: 15; width: parent.width - 30; height: parent.height - 30; titleSize: 19; settingsCorner: 16
+            x: 15 + (1 - root.slide) * parent.width * root.side; y: 15; width: parent.width - 30; height: parent.height - 30; titleSize: 19; settingsCorner: 16
             opacity: Math.min(1, root.slide * 1.3); visible: root.slide > 0.001 && root.lastPage === "settings"; enabled: root.page === "settings"
             onBack: root.back()
             SettingsGroup {

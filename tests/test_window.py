@@ -202,21 +202,37 @@ def test_the_bar_button(tmp_path):
             raise SystemExit(component.errorString())
         button.setParentItem(window.contentItem())
         window.show()
-        events(6.0)  # the links are read every five seconds while the panel is closed
-        result = {"bars": button.property("bars"), "paired": named(button, "paired").property("opacity"), "width": button.width()}
+        from PySide6.QtCore import QPoint
+        events(0.3)  # the pointer starts on it
+        QTest.mouseMove(window, QPoint(150, 30))
+        events(0.5)
+        gear = named(button, "gear")
+        middle = lambda item: item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
+        a, b = middle(button), middle(gear)
+        result = {"name": gear.property("name"), "painted": gear.property("painted"), "off": [abs(a.x() - b.x()), abs(a.y() - b.y())], "ink": [gear.property("color").name()]}
+        QTest.mouseMove(window, a.toPoint())
+        events(0.08)
+        turning = gear.rotation()
+        events(0.5)
+        result["turn"] = [turning, gear.rotation()]
+        result["ink"].append(gear.property("color").name())
+        QTest.mouseMove(window, QPoint(150, 30))
+        events(0.5)
+        result["width"] = [button.width()]
         radios.on["wifi"] = False
         module.links._poke()
         events(1.0)
-        result["off"] = [button.property("bars"), "M4.5 4.5 L19.5 19.5" in button.property("wifiBody")]
+        result["width"].append(button.width())
         click(window, button)
         result["opened"] = opened
         result["warnings"] = [w for w in warnings if "qml" in w.lower()]
         module.stop()
         print(json.dumps(result, ensure_ascii=False))
     """)
-    assert result["bars"] == 3  # three bars of four
-    assert result["paired"] == 1 and result["width"] > 40
-    assert result["off"] == [0, True]  # crossed out
+    assert (result["name"], result["painted"]) == ("settings", True)  # the engine's gear, as in the windows
+    assert max(result["off"]) < 0.01 and result["ink"][0] != result["ink"][1]
+    assert -45 < result["turn"][0] < 0 and result["turn"][1] == 0  # by one tooth, and at rest on whole pixels
+    assert result["width"] == [28, 28]  # whatever Wi-Fi does
     assert result["opened"] == ["show"]
 
 
@@ -241,3 +257,35 @@ def test_a_closed_taskbar_is_closed_at_the_start_and_kept_closed(tmp_path):
     assert result["start"] == [False]
     assert result["kept"] == [False, False]
     assert result["stop"] == [False, False, True]
+
+
+def test_the_panel_and_its_pages_come_from_the_side_of_the_gear(tmp_path):
+    result = run(tmp_path, """
+        from PySide6.QtCore import QRect
+        def watched(what, seconds):
+            seen, end = [], time.monotonic() + seconds
+            while time.monotonic() < end:
+                app.processEvents(); seen.append(what()); time.sleep(0.004)
+            return seen
+        def look(anchor):
+            module.open_at("show", anchor) if anchor else module.handle("show")
+            root = module.window.root(); window = root.window()
+            card, first, page = named(root, "card"), named(root, "box cpu"), named(root, "settingsPage")
+            home = lambda: first.mapToItem(card, QPointF(0, 0)).x()
+            coming = watched(lambda: (card.x(), home()), 1.4)
+            rest = [window.x(), window.width(), card.x(), card.width(), home()]
+            root.setProperty("panel", "settings")
+            sliding = watched(lambda: (page.x(), home()), 0.8)
+            root.dismiss(); going = watched(lambda: card.x(), 0.2); events(0.6)
+            return {"rest": rest, "card": coming[0][0] - rest[2], "box": max((h - rest[4] for _, h in coming), key=abs), "page": sliding[0][0] - 15, "page rest": sliding[-1][0], "home": sliding[-1][1] - rest[4], "going": going[-1] - rest[2]}
+        result = {"left": look(QRect(60, 4, 28, 28)), "right": look(QRect(1500, 4, 28, 28)), "shortcut": look(None)}
+        result["warnings"] = [w for w in warnings if "qml" in w.lower()]
+        module.stop()
+        print(json.dumps(result))
+    """)
+    left, right = result["left"], result["right"]
+    assert result["shortcut"]["rest"] == right["rest"] == [1700 - 440, 440, 26, 404, right["rest"][4]]
+    assert left["rest"] == [0, 440, 10, 404, right["rest"][4]]  # the same panel, 10 px from its own edge
+    for name in ("card", "box", "page", "going"):
+        assert left[name] < -20 and right[name] > 20, (name, left, right)
+    assert left["page rest"] == right["page rest"] == 15 and left["home"] == -right["home"] == 90

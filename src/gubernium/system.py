@@ -17,6 +17,8 @@ import threading
 import uuid
 from typing import ClassVar
 
+from . import taskbar
+
 log = logging.getLogger("gubernium")
 WINDOWS = sys.platform == "win32"
 _com_lock = threading.Lock()
@@ -344,29 +346,23 @@ def dark_now() -> bool:
         return not int(winreg.QueryValueEx(key, "AppsUseLightTheme")[0])
 
 
-# --- the taskbar: kept hidden by Gubernium while the user wants it so (main.py asks every 0.75 s) ---
-def _taskbars() -> list[int]:
-    user = ctypes.windll.user32
-    user.FindWindowW.restype = user.FindWindowExW.restype = ctypes.wintypes.HWND
-    user.FindWindowExW.argtypes = [ctypes.wintypes.HWND, ctypes.wintypes.HWND, ctypes.c_wchar_p, ctypes.c_wchar_p]
-    found = [user.FindWindowW("Shell_TrayWnd", None)]
-    other = None
-    while other := user.FindWindowExW(None, other, "Shell_SecondaryTrayWnd", None):
-        found.append(other)
-    return [h for h in found if h]
+# --- the taskbar: Explorer's own windows only (taskbar.py) ---
+_bar = None
+
+
+def _taskbar() -> taskbar.Taskbar:
+    global _bar
+    _bar = _bar or taskbar.Taskbar()
+    return _bar
 
 
 def taskbar_shown() -> bool:
-    bars = _taskbars()
-    return bool(bars) and bool(ctypes.windll.user32.IsWindowVisible(bars[0]))
+    return _taskbar().shown()
 
 
 def show_taskbar(shown: bool) -> None:
     """Shows or hides Windows' taskbars. Without waiting: Explorer answers when it can."""
-    user = ctypes.windll.user32
-    for handle in _taskbars():
-        if bool(user.IsWindowVisible(handle)) != shown:
-            user.ShowWindowAsync(ctypes.wintypes.HWND(handle), 5 if shown else 0)  # SW_SHOW, SW_HIDE
+    _taskbar().show(shown)
 
 
 def power(kind: str) -> None:

@@ -34,6 +34,16 @@ def test_the_panel_sits_at_the_right_edge(qt):
     assert (area.x(), area.y(), area.width(), area.height()) == (1707 - 440, 36, 440, 1031)
 
 
+def test_the_panel_goes_to_the_side_of_its_gear(qt):
+    from PySide6.QtCore import QRect
+
+    screen = QRect(1707, 36, 1707, 1031)  # a second screen, to the right of the first
+    sides = {x: place(screen, QRect(1707 + x, 4, 28, 28)) for x in (60, 800, 850, 1500)}
+    assert {x: more["fromLeft"] for x, (_, more) in sides.items()} == {60: True, 800: True, 850: False, 1500: False}
+    assert sides[60][0] == QRect(1707, 36, 440, 1031) and sides[1500][0] == QRect(3414 - 440, 36, 440, 1031)
+    assert place(screen)[1] == {"fromLeft": False}  # by the shortcut
+
+
 def test_the_level_swells_fast_and_falls_slowly():
     level = Level()
     for peak in (0.2, 0.8) * 50:  # it learns how loud this song is

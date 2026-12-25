@@ -79,10 +79,11 @@ class Media(threading.Thread):
         import winrt.windows.media  # noqa: F401
         from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
 
-        self.manager = await Manager.request_async()
         failed = ""
         while True:
             try:
+                if self.manager is None:  # right after the sign-in Windows may not have it yet
+                    self.manager = await Manager.request_async()
                 self.publish(await self._read())
                 failed = ""
             except Exception as error:  # noqa: BLE001  (a session that went away while being read)
